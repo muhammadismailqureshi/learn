@@ -1,0 +1,3 @@
+# TODO: after AdSense approves your site, replace the line below with your own and delete this comment block.
+# AdSense shows you the exact line under Sites > ads.txt. It looks like this:
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

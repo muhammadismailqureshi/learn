@@ -1,0 +1,18 @@
+---
+import Page from '../layouts/Page.astro';
+import { CONTACT_EMAIL } from '../consts';
+---
+
+<Page title="Contact us" description="How to reach Almayas for questions, corrections, partnerships or software project enquiries.">
+	<p>We read every message. Email us and we will reply as soon as we can, usually within two to three working days.</p>
+	<h2>Email</h2>
+	<p><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+	<h2>What you can write to us about</h2>
+	<ul>
+		<li>Software and website projects</li>
+		<li>Corrections or suggestions for an article in the Learning hub</li>
+		<li>Questions about our privacy policy</li>
+		<li>Partnership or advertising enquiries</li>
+	</ul>
+	<!-- TODO: add your business address or phone number here if you want to show them. -->
+</Page>

@@ -1,59 +1,201 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseHead from '../components/BaseHead.astro';
-import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import Footer from '../components/Footer.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { SITE_TITLE, SITE_TAGLINE, SITE_DESCRIPTION } from '../consts';
+
+const posts = (await getCollection('blog'))
+	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+	.slice(0, 3);
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<BaseHead title={`${SITE_TITLE} | ${SITE_TAGLINE}`} description={SITE_DESCRIPTION} />
 	</head>
 	<body>
 		<Header />
-		<main>
-			<h1>🧑‍🚀 Hello, Almayas!</h1>
-			<p>
-				Welcome to the official <a href="https://astro.build/">Astro</a> blog starter template. This
-				template serves as a lightweight, minimally-styled starting point for anyone looking to
-				build a personal website, blog, or portfolio with Astro.
-			</p>
-			<p>
-				This template comes with a few integrations already configured in your{' '}
-				<code>astro.config.mjs</code> file. You can customize your setup with{' '}
-				<a href="https://astro.build/integrations">Astro Integrations</a> to add tools like
-				Tailwind, React, or Vue to your project.
-			</p>
-			<p>Here are a few ideas on how to get started with the template:</p>
-			<ul>
-				<li>
-					Edit this page in <code>src/pages/index.astro</code>
-				</li>
-				<li>
-					Edit the site header items in <code>src/components/Header.astro</code>
-				</li>
-				<li>
-					Add your name to the footer in <code>src/components/Footer.astro</code>
-				</li>
-				<li>
-					Check out the included blog posts in <code>src/content/blog/</code>
-				</li>
-				<li>
-					Customize the blog post page layout in <code>src/layouts/BlogPost.astro</code>
-				</li>
-			</ul>
-			<p>
-				Have fun! If you get stuck, remember to{' '}
-				<a href="https://docs.astro.build/">read the docs</a> or{' '}
-				<a href="https://astro.build/chat">join us on Discord</a> to ask questions.
-			</p>
-			<p>
-				Looking for a blog template with a bit more personality? Check out{' '}
-				<a href="https://github.com/Charca/astro-blog-template">astro-blog-template</a> by{' '}
-				<a href="https://twitter.com/Charca">Maxi Ferreira</a>.
-			</p>
+
+		<section class="hero">
+			<div class="hero-inner">
+				<h1>
+					<span class="line q">Quality.</span>
+					<span class="line n">Quantity.</span>
+					<span class="line s">Spirit.</span>
+				</h1>
+				<div class="hero-side">
+					<p>
+						Almayas builds software for businesses and publishes practical guides in the Almayas
+						Learning hub, written to be useful the first time you read them.
+					</p>
+					<div class="actions">
+						<a class="btn btn-primary" href="/learning">Start learning</a>
+						<a class="btn btn-ghost" href="/contact">Talk to us</a>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<main class="wide">
+			<section class="block">
+				<h2>What we do</h2>
+				<!-- TODO: edit these three cards to match your real services. -->
+				<div class="grid three">
+					<article class="card">
+						<h3>Software services</h3>
+						<p>Custom websites, web apps and internal tools, built and maintained for small and growing businesses.</p>
+					</article>
+					<article class="card">
+						<h3>Almayas Learning</h3>
+						<p>Free, step-by-step articles on technology, freelancing and business skills. New guides are added regularly.</p>
+						<a href="/learning">Browse the guides</a>
+					</article>
+					<article class="card">
+						<h3>Business solutions</h3>
+						<p>Practical help with digital presence, process automation and technology choices for your company.</p>
+						<a href="/contact">Ask about a project</a>
+					</article>
+				</div>
+			</section>
+
+			<section class="block">
+				<div class="head-row">
+					<h2>Latest from Learning</h2>
+					<a href="/learning">All articles</a>
+				</div>
+				{
+					posts.length > 0 ? (
+						<div class="grid three">
+							{posts.map((post) => (
+								<article class="card post">
+									<time datetime={post.data.pubDate.toISOString()}>
+										{post.data.pubDate.toLocaleDateString('en-GB', {
+											day: 'numeric',
+											month: 'long',
+											year: 'numeric',
+										})}
+									</time>
+									<h3>
+										<a href={`/learning/${post.id}/`}>{post.data.title}</a>
+									</h3>
+									<p>{post.data.description}</p>
+								</article>
+							))}
+						</div>
+					) : (
+						<p>New guides are on the way. Check back soon.</p>
+					)
+				}
+				<AdSlot slot="" />
+			</section>
+
+			<section class="block">
+				<h2>How we work</h2>
+				<div class="grid three values">
+					<div class="value v-quality">
+						<h3>Quality</h3>
+						<p>We would rather publish one accurate guide than five rushed ones, and ship software that we are willing to support.</p>
+					</div>
+					<div class="value v-quantity">
+						<h3>Quantity</h3>
+						<p>Consistency matters. We keep adding new material and new work so that there is always something fresh and useful.</p>
+					</div>
+					<div class="value v-spirit">
+						<h3>Spirit</h3>
+						<p>We care about the people we build for and teach, and we want them to come back because we helped.</p>
+					</div>
+				</div>
+			</section>
 		</main>
+
 		<Footer />
 	</body>
 </html>
+
+<style>
+	.hero {
+		background: var(--navy);
+		color: #fff;
+		padding: 4.5em 1em 4em;
+		border-bottom: 6px solid var(--orange);
+	}
+	.hero-inner {
+		max-width: 1120px;
+		margin: 0 auto;
+		display: grid;
+		grid-template-columns: 1.2fr 1fr;
+		gap: 3em;
+		align-items: end;
+	}
+	h1 {
+		margin: 0;
+		color: #fff;
+		font-size: clamp(3em, 8vw, 5.6em);
+		line-height: 0.98;
+		letter-spacing: -0.02em;
+	}
+	.line {
+		display: block;
+		width: fit-content;
+		padding-bottom: 0.08em;
+		border-bottom: 0.09em solid;
+		margin-bottom: 0.12em;
+	}
+	.q { border-color: var(--green); }
+	.n { border-color: var(--orange); }
+	.s { border-color: #fff; }
+	.hero-side p {
+		color: #cfdcec;
+		font-size: 1.05em;
+		max-width: 30em;
+	}
+	.actions {
+		display: flex;
+		gap: 0.8em;
+		flex-wrap: wrap;
+		margin-top: 1.5em;
+	}
+	.block { padding-top: 3.5em; }
+	.head-row {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 1em;
+	}
+	.grid {
+		display: grid;
+		gap: 1.5em;
+		margin-top: 1.2em;
+	}
+	.three { grid-template-columns: repeat(3, 1fr); }
+	.card {
+		background: #fff;
+		border: 1px solid rgb(var(--gray-light));
+		border-radius: 10px;
+		padding: 1.4em;
+		font-size: 0.85em;
+		line-height: 1.6;
+	}
+	.card h3 { font-size: 1.3em; }
+	.card h3 a { color: var(--navy); text-decoration: none; }
+	.card h3 a:hover { color: var(--accent); text-decoration: underline; }
+	.card time { color: rgb(var(--gray)); font-size: 0.85em; }
+	.values { margin-top: 1.2em; }
+	.value {
+		border-top: 6px solid;
+		padding-top: 0.8em;
+		font-size: 0.9em;
+		line-height: 1.6;
+	}
+	.v-quality { border-color: var(--green); }
+	.v-quantity { border-color: var(--orange); }
+	.v-spirit { border-color: var(--navy); }
+	@media (max-width: 820px) {
+		.hero { padding: 3em 1em; }
+		.hero-inner { grid-template-columns: 1fr; gap: 1.8em; }
+		.three { grid-template-columns: 1fr; }
+	}
+</style>

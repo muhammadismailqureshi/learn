@@ -1,0 +1,2 @@
+/blog        /learning        301
+/blog/*      /learning/:splat 301

@@ -1,0 +1,52 @@
+---
+// Placeholder for a Google AdSense ad unit.
+// 1. Set ADSENSE_CLIENT in src/consts.ts.
+// 2. In AdSense, create a display ad unit, copy its numeric "data-ad-slot" ID,
+//    and pass it here, e.g. <AdSlot slot="1234567890" />
+// Until both are set, nothing is shown on the live site (a dashed box shows only in local dev).
+import { ADSENSE_CLIENT } from '../consts';
+
+interface Props {
+	slot?: string;
+}
+const { slot = '' } = Astro.props;
+const live = Boolean(ADSENSE_CLIENT && slot);
+---
+
+{
+	live && (
+		<aside class="ad-wrap" aria-label="Advertisement">
+			<ins
+				class="adsbygoogle"
+				style="display:block"
+				data-ad-client={ADSENSE_CLIENT}
+				data-ad-slot={slot}
+				data-ad-format="auto"
+				data-full-width-responsive="true"
+			/>
+			<script is:inline>
+				(adsbygoogle = window.adsbygoogle || []).push({});
+			</script>
+		</aside>
+	)
+}
+{
+	!live && import.meta.env.DEV && (
+		<div class="ad-dev">Ad slot placeholder (visible in local dev only)</div>
+	)
+}
+
+<style>
+	.ad-wrap {
+		margin: 2.5em 0;
+		min-height: 90px;
+	}
+	.ad-dev {
+		margin: 2.5em 0;
+		padding: 1.5em;
+		border: 2px dashed #9aa9bd;
+		color: #6b7a90;
+		text-align: center;
+		font-size: 0.8em;
+	}
+</style>
