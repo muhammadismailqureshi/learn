@@ -1,0 +1,320 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseHead from '../../../../components/BaseHead.astro';
+import Header from '../../../../components/Header.astro';
+import Footer from '../../../../components/Footer.astro';
+import { SITE_TITLE } from '../../../../consts';
+import { courses, PASS_MARK } from '../../../../data/courses';
+import { readingTime } from '../../../../lib/blog';
+
+export async function getStaticPaths() {
+	const blog = await getCollection('blog');
+	const byId = new Map(blog.map((e) => [e.id, e]));
+	return courses.flatMap((course) =>
+		course.chapters.map((chapter, index) => ({
+			params: { course: course.slug, chapter: chapter.lesson },
+			props: { course, chapter, index, entry: byId.get(chapter.lesson)! },
+		})),
+	);
+}
+
+const { course, chapter, index, entry } = Astro.props;
+const { Content } = await render(entry);
+const lessons = course.chapters.map((c: any) => c.lesson);
+const minutes = readingTime(entry.body);
+const medical = ['Health', 'Medicine', 'Fitness'].includes(course.category);
+const prev = index > 0 ? course.chapters[index - 1] : null;
+const next = index < course.chapters.length - 1 ? course.chapters[index + 1] : null;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={`${chapter.title} | ${course.title} | ${SITE_TITLE}`} description={entry.data.description} />
+		<meta name="robots" content="noindex, follow" />
+	</head>
+	<body>
+		<Header />
+		<div
+			class="wrap"
+			id="lesson"
+			data-course={course.slug}
+			data-chapter={chapter.lesson}
+			data-index={index}
+			data-chapters={JSON.stringify(lessons)}
+			data-pass={PASS_MARK}
+			data-answers={JSON.stringify(chapter.quiz.map((q: any) => q.answer))}
+		>
+			<nav class="crumb" aria-label="Breadcrumb">
+				<a href="/learning/courses/">Courses</a> / <a href={`/learning/courses/${course.slug}/`}>{course.title}</a> / Chapter {index + 1}
+			</nav>
+
+			<div class="cols">
+				<aside class="side">
+					<p class="side-title">{course.title}</p>
+					<div class="bar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span style="width:0%"></span></div>
+					<p id="side-status" class="side-status"></p>
+					<ol>
+						{
+							course.chapters.map((c: any, i: number) => (
+								<li class={c.lesson === chapter.lesson ? 'current' : ''} data-chapter={c.lesson}>
+									<a href={`/learning/courses/${course.slug}/${c.lesson}/`}>
+										<span class="dot" aria-hidden="true">{i + 1}</span>
+										<span class="t">{c.title}</span>
+										<span class="st sr-only"></span>
+									</a>
+								</li>
+							))
+						}
+					</ol>
+					<p class="side-links"><a href={`/learning/courses/${course.slug}/`}>Course overview</a></p>
+				</aside>
+
+				<main class="lesson">
+					<p class="chap">Chapter {index + 1} of {course.chapters.length}</p>
+					<h1>{chapter.title}</h1>
+					<p class="meta">{minutes} min read, then a {chapter.quiz.length}-question quiz</p>
+
+					{medical && (
+						<p class="notice"><strong>Medical information notice.</strong> This chapter is for general education and is not a substitute for professional medical advice. Always speak to a qualified healthcare professional about your own situation.</p>
+					)}
+
+					<article class="content">
+						<Content />
+					</article>
+
+					<div class="readbar">
+						<button id="mark" class="btn btn-primary" type="button">Mark as read</button>
+						<a href={`/learning/${chapter.lesson}/`} class="alt">Open as a standalone article</a>
+					</div>
+
+					<section id="quiz-section" class="quiz">
+						<h2>Chapter quiz</h2>
+						<p class="small">Answer all questions. You need {PASS_MARK}% or more to pass. You can retake the quiz as often as you like.</p>
+						<p id="best" class="small"></p>
+						<form id="quiz" novalidate>
+							{
+								chapter.quiz.map((q: any, i: number) => (
+									<fieldset class="q" data-q={i}>
+										<legend><span class="qn">{i + 1}.</span> {q.q}</legend>
+										{q.options.map((o: string, j: number) => (
+											<label class="opt">
+												<input type="radio" name={`q${i}`} value={j} />
+												<span>{o}</span>
+											</label>
+										))}
+										<p class="explain" hidden><span class="verdict"></span> {q.explain}</p>
+									</fieldset>
+								))
+							}
+							<p id="msg" class="msg" role="alert"></p>
+							<div class="qactions">
+								<button id="submit" class="btn btn-primary" type="submit">Submit answers</button>
+								<button id="retake" class="btn btn-ghost-dark" type="button" hidden>Retake quiz</button>
+							</div>
+						</form>
+						<div id="result" class="result" hidden aria-live="polite"></div>
+					</section>
+
+					<nav class="prevnext" aria-label="Chapter navigation">
+						{prev ? <a class="pn" href={`/learning/courses/${course.slug}/${prev.lesson}/`}><span>Previous chapter</span>{prev.title}</a> : <span />}
+						{next ? <a class="pn right" href={`/learning/courses/${course.slug}/${next.lesson}/`}><span>Next chapter</span>{next.title}</a> : <a class="pn right" href={`/learning/courses/${course.slug}/certificate/`}><span>Finished?</span>Go to certificate</a>}
+					</nav>
+				</main>
+			</div>
+		</div>
+		<Footer />
+	</body>
+</html>
+
+<script>
+	import { getChapter, setRead, recordQuiz, summary } from '../../../../scripts/progress';
+
+	const root = document.getElementById('lesson')!;
+	const course = root.dataset.course!;
+	const chapter = root.dataset.chapter!;
+	const index = Number(root.dataset.index);
+	const lessons: string[] = JSON.parse(root.dataset.chapters || '[]');
+	const passMark = Number(root.dataset.pass);
+	const answers: number[] = JSON.parse(root.dataset.answers || '[]');
+
+	const markBtn = document.getElementById('mark') as HTMLButtonElement;
+	const form = document.getElementById('quiz') as HTMLFormElement;
+	const msg = document.getElementById('msg')!;
+	const result = document.getElementById('result')!;
+	const retake = document.getElementById('retake') as HTMLButtonElement;
+	const submit = document.getElementById('submit') as HTMLButtonElement;
+	const best = document.getElementById('best')!;
+
+	function refreshSide() {
+		const s = summary(course, lessons);
+		const bar = document.querySelector<HTMLElement>('.bar')!;
+		bar.setAttribute('aria-valuenow', String(s.percent));
+		bar.querySelector<HTMLElement>('span')!.style.width = s.percent + '%';
+		document.getElementById('side-status')!.textContent = s.complete ? 'Course completed' : `${s.passed} of ${s.total} chapters passed`;
+		document.querySelectorAll<HTMLElement>('.side li').forEach((li) => {
+			const c = getChapter(course, li.dataset.chapter!);
+			li.classList.toggle('done', !!c.passed);
+			li.classList.toggle('read', !!c.read && !c.passed);
+			const st = li.querySelector('.st');
+			if (st) st.textContent = c.passed ? ' (passed)' : c.read ? ' (read)' : '';
+			const dot = li.querySelector('.dot');
+			if (dot && c.passed) dot.textContent = '\u2713';
+		});
+	}
+	function refreshRead() {
+		const c = getChapter(course, chapter);
+		markBtn.textContent = c.passed ? 'Marked as read' : c.read ? 'Marked as read (undo)' : 'Mark as read';
+		markBtn.classList.toggle('on', !!(c.read || c.passed));
+		best.textContent = c.best != null ? `Your best score: ${c.best}%${c.passed ? ' (passed)' : ''}` : '';
+	}
+	markBtn.addEventListener('click', () => {
+		const c = getChapter(course, chapter);
+		if (c.passed) return; // a passed chapter stays marked as read
+		setRead(course, chapter, !c.read);
+		refreshRead();
+		refreshSide();
+	});
+
+	function nextLink(): { href: string; label: string } {
+		const s = summary(course, lessons);
+		if (s.complete) return { href: `/learning/courses/${course}/certificate/`, label: 'Get your certificate' };
+		const nxt = lessons[index + 1] ?? s.next;
+		return nxt
+			? { href: `/learning/courses/${course}/${nxt}/`, label: 'Next chapter' }
+			: { href: `/learning/courses/${course}/`, label: 'Back to course overview' };
+	}
+
+	function reset() {
+		form.querySelectorAll<HTMLInputElement>('input[type=radio]').forEach((i) => { i.checked = false; i.disabled = false; });
+		form.querySelectorAll<HTMLElement>('.q').forEach((q) => q.classList.remove('right', 'wrong'));
+		form.querySelectorAll<HTMLElement>('.explain').forEach((e) => (e.hidden = true));
+		result.hidden = true;
+		retake.hidden = true;
+		submit.hidden = false;
+		msg.textContent = '';
+	}
+	retake.addEventListener('click', () => { reset(); form.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
+	form.addEventListener('submit', (e) => {
+		e.preventDefault();
+		const chosen = answers.map((_, i) => {
+			const el = form.querySelector<HTMLInputElement>(`input[name=q${i}]:checked`);
+			return el ? Number(el.value) : -1;
+		});
+		if (chosen.includes(-1)) {
+			msg.textContent = 'Please answer every question before submitting.';
+			return;
+		}
+		msg.textContent = '';
+		let correct = 0;
+		chosen.forEach((c, i) => {
+			const q = form.querySelector<HTMLElement>(`.q[data-q="${i}"]`)!;
+			const ok = c === answers[i];
+			if (ok) correct++;
+			q.classList.add(ok ? 'right' : 'wrong');
+			const ex = q.querySelector<HTMLElement>('.explain')!;
+			ex.hidden = false;
+			ex.querySelector('.verdict')!.textContent = ok ? 'Correct.' : 'Not quite.';
+			q.querySelectorAll<HTMLInputElement>('input').forEach((inp) => (inp.disabled = true));
+		});
+		const percent = Math.round((correct / answers.length) * 100);
+		const state = recordQuiz(course, chapter, percent, passMark);
+		const passed = percent >= passMark;
+		const n = nextLink();
+		result.hidden = false;
+		result.className = 'result ' + (passed ? 'pass' : 'fail');
+		result.innerHTML = '';
+		const h = document.createElement('h3');
+		h.textContent = passed ? `Passed: ${percent}%` : `Not passed yet: ${percent}%`;
+		const p = document.createElement('p');
+		p.textContent = `You answered ${correct} of ${answers.length} correctly. ${passed ? 'Well done.' : `You need ${passMark}% to pass. Review the chapter and try again.`}${state.best != null && state.best > percent ? ` Your best score is ${state.best}%.` : ''}`;
+		result.append(h, p);
+		if (passed) {
+			const a = document.createElement('a');
+			a.className = 'btn btn-primary';
+			a.href = n.href;
+			a.textContent = n.label;
+			result.append(a);
+		}
+		submit.hidden = true;
+		retake.hidden = false;
+		refreshRead();
+		refreshSide();
+		result.scrollIntoView({ behavior: 'smooth', block: 'center' });
+	});
+
+	refreshRead();
+	refreshSide();
+</script>
+
+<style>
+	.wrap { max-width: 1120px; margin: 0 auto; padding: 1.5em 1em 4em; }
+	.crumb { font-size: 0.75em; color: rgb(var(--gray)); }
+	.crumb a { color: rgb(var(--gray)); }
+	.cols { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 3em; align-items: start; margin-top: 1.2em; }
+	.side { position: sticky; top: 5em; font-size: 0.78em; line-height: 1.4; background: #fff; border: 1px solid rgb(var(--gray-light)); border-radius: 10px; padding: 1.1em 1.2em; }
+	.side-title { font-family: var(--font-head); font-weight: 800; color: var(--navy); margin: 0 0 0.6em; font-size: 1.15em; }
+	.bar { height: 8px; background: rgb(var(--gray-light)); border-radius: 4px; overflow: hidden; }
+	.bar span { display: block; height: 100%; background: var(--green); transition: width 0.3s; }
+	.side-status { margin: 0.4em 0 0.8em; color: rgb(var(--gray)); font-weight: 700; }
+	.side ol { list-style: none; margin: 0; padding: 0; }
+	.side li { margin: 0 0 0.3em; }
+	.side li a { display: flex; gap: 0.7em; align-items: center; padding: 0.45em 0.4em; border-radius: 6px; color: var(--navy); text-decoration: none; }
+	.side li a:hover { background: rgb(var(--gray-light)); }
+	.side li.current a { background: #fff3dc; font-weight: 700; }
+	.dot { flex: none; width: 1.8em; height: 1.8em; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-size: 0.85em; font-weight: 700; }
+	.side li.read .dot { background: var(--orange); color: var(--navy-deep); }
+	.side li.done .dot { background: var(--green); }
+	.side-links { margin: 0.8em 0 0; }
+	.lesson { max-width: 780px; padding: 0; width: auto; margin: 0; }
+	.chap { color: var(--green); font-weight: 700; font-size: 0.8em; margin: 0; }
+	.lesson h1 { font-size: 2.2em; margin: 0.1em 0 0.2em; }
+	.meta { color: rgb(var(--gray)); font-size: 0.8em; }
+	.notice { background: #fff7e6; border-left: 5px solid var(--orange); padding: 0.8em 1em; font-size: 0.8em; line-height: 1.55; margin: 0 0 1.5em; }
+	.content { font-size: 0.92em; }
+	.content :global(h2) { font-size: 1.6em; margin: 1.8em 0 0.5em; padding-top: 0.2em; border-top: 1px solid rgb(var(--gray-light)); }
+	.content :global(h3) { font-size: 1.2em; margin: 1.4em 0 0.4em; }
+	.content :global(p), .content :global(li) { line-height: 1.75; }
+	.content :global(ul), .content :global(ol) { padding-left: 1.3em; }
+	.content :global(table) { border-collapse: collapse; font-size: 0.85em; margin: 1.5em 0; display: block; overflow-x: auto; }
+	.content :global(th), .content :global(td) { border: 1px solid rgb(var(--gray-light)); padding: 0.5em 0.8em; text-align: left; vertical-align: top; }
+	.content :global(th) { background: var(--navy); color: #fff; }
+	.readbar { display: flex; flex-wrap: wrap; gap: 1em; align-items: center; margin: 2.5em 0 0; padding: 1em 1.2em; background: #fff; border: 1px solid rgb(var(--gray-light)); border-radius: 10px; font-size: 0.85em; }
+	.readbar .alt { color: rgb(var(--gray)); font-size: 0.9em; }
+	.btn.on { background: var(--green); color: #fff; }
+	.btn-ghost-dark { border-color: var(--navy); color: var(--navy); background: transparent; cursor: pointer; }
+	.btn-ghost-dark:hover { background: var(--navy); color: #fff; }
+	button.btn { cursor: pointer; }
+	.quiz { margin-top: 3em; padding: 1.5em 1.6em; background: #fff; border: 1px solid rgb(var(--gray-light)); border-top: 6px solid var(--navy); border-radius: 10px; font-size: 0.88em; }
+	.quiz h2 { margin: 0 0 0.3em; }
+	.small { font-size: 0.85em; color: rgb(var(--gray)); margin: 0 0 0.6em; }
+	.q { border: 0; border-left: 4px solid rgb(var(--gray-light)); padding: 0.2em 0 0.4em 1em; margin: 1.4em 0; min-width: 0; }
+	.q.right { border-left-color: var(--green); }
+	.q.wrong { border-left-color: #c0392b; }
+	legend { font-weight: 700; color: var(--navy); line-height: 1.4; padding: 0; margin-bottom: 0.5em; }
+	.qn { color: var(--accent); }
+	.opt { display: flex; gap: 0.7em; align-items: flex-start; padding: 0.45em 0.6em; border-radius: 6px; cursor: pointer; line-height: 1.4; }
+	.opt:hover { background: rgb(var(--gray-light)); }
+	.opt input { margin-top: 0.3em; }
+	.explain { margin: 0.6em 0 0; font-size: 0.9em; background: rgb(var(--gray-light)); padding: 0.6em 0.8em; border-radius: 6px; }
+	.verdict { font-weight: 700; }
+	.right .verdict { color: var(--green); }
+	.wrong .verdict { color: #c0392b; }
+	.msg { color: #c0392b; font-weight: 700; margin: 0.5em 0; min-height: 1.2em; }
+	.qactions { display: flex; gap: 0.8em; flex-wrap: wrap; }
+	.result { margin-top: 1.5em; padding: 1.2em 1.4em; border-radius: 10px; }
+	.result h3 { margin: 0 0 0.3em; }
+	.result.pass { background: #e7f6ec; border: 1px solid var(--green); }
+	.result.fail { background: #fdecea; border: 1px solid #c0392b; }
+	.prevnext { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; margin-top: 2.5em; }
+	.pn { display: block; padding: 1em 1.2em; border: 1px solid rgb(var(--gray-light)); border-radius: 10px; background: #fff; text-decoration: none; color: var(--navy); font-weight: 700; font-size: 0.85em; line-height: 1.4; }
+	.pn:hover { border-color: var(--orange); }
+	.pn span { display: block; color: rgb(var(--gray)); font-weight: 400; font-size: 0.85em; margin-bottom: 0.3em; }
+	.pn.right { text-align: right; }
+	@media (max-width: 900px) {
+		.cols { grid-template-columns: 1fr; gap: 1.5em; }
+		.side { position: static; }
+		.prevnext { grid-template-columns: 1fr; }
+	}
+</style>

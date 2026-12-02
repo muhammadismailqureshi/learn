@@ -36,6 +36,11 @@ const title = page.currentPage > 1 ? `Learning, page ${page.currentPage}` : 'Lea
 				<p>Guides on health, medicine, fitness and artificial intelligence, written to be clear, accurate and practical.</p>
 			</header>
 
+			<a class="courses-banner" href="/learning/courses/">
+				<span class="cb-title">Free courses with quizzes and certificates</span>
+				<span class="cb-text">Follow a structured path, track your progress and earn a certificate of completion.</span>
+			</a>
+
 			<nav class="cats" aria-label="Categories">
 				<a class="chip active" href="/learning/">All ({all.length})</a>
 				{
@@ -82,4 +87,8 @@ const title = page.currentPage > 1 ? `Learning, page ${page.currentPage}` : 'Lea
 	.range { text-align: center; color: rgb(var(--gray)); font-size: 0.8em; margin: 2em 0 0; }
 	@media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
 	@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+	.courses-banner { display: block; margin: 0.5em 0 1.5em; padding: 1em 1.3em; background: var(--navy); color: #fff; border-left: 6px solid var(--orange); border-radius: 10px; text-decoration: none; font-size: 0.85em; line-height: 1.5; }
+	.courses-banner:hover { background: var(--navy-deep); color: #fff; }
+	.cb-title { display: block; font-family: var(--font-head); font-weight: 800; font-size: 1.2em; }
+	.cb-text { color: #cfdcec; }
 </style>

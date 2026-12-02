@@ -1,0 +1,94 @@
+---
+import { getCollection } from 'astro:content';
+import BaseHead from '../../../components/BaseHead.astro';
+import Header from '../../../components/Header.astro';
+import Footer from '../../../components/Footer.astro';
+import { SITE_TITLE } from '../../../consts';
+import { courses } from '../../../data/courses';
+import { readingTime } from '../../../lib/blog';
+
+const blog = await getCollection('blog');
+const byId = new Map(blog.map((e) => [e.id, e]));
+const cards = courses.map((c) => ({
+	...c,
+	minutes: c.chapters.reduce((n, ch) => n + readingTime(byId.get(ch.lesson)?.body) + 4, 0),
+}));
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead
+			title={`Free courses | ${SITE_TITLE}`}
+			description="Free step-by-step courses on fitness, health, medicine and AI with chapter quizzes and a certificate of completion."
+		/>
+	</head>
+	<body>
+		<Header />
+		<main class="wide">
+			<header class="intro">
+				<h1>Free courses</h1>
+				<p>
+					Learn step by step. Read each chapter, mark it as read, pass the short quiz, and earn a certificate
+					of completion. Your progress is saved in this browser.
+				</p>
+			</header>
+
+			<div class="grid">
+				{
+					cards.map((c) => (
+						<article class={`card ${c.accent}`} data-course={c.slug} data-chapters={JSON.stringify(c.chapters.map((x) => x.lesson))}>
+							<p class="cat">{c.category} / {c.level}</p>
+							<h2><a href={`/learning/courses/${c.slug}/`}>{c.title}</a></h2>
+							<p class="tag">{c.tagline}</p>
+							<p class="facts">{c.chapters.length} chapters, about {c.minutes} minutes</p>
+							<div class="bar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+								<span style="width:0%"></span>
+							</div>
+							<p class="status">Not started</p>
+							<a class="btn btn-primary go" href={`/learning/courses/${c.slug}/`}>View course</a>
+						</article>
+					))
+				}
+			</div>
+		</main>
+		<Footer />
+	</body>
+</html>
+
+<script>
+	import { summary } from '../../../scripts/progress';
+	document.querySelectorAll<HTMLElement>('.card[data-course]').forEach((card) => {
+		const s = summary(card.dataset.course!, JSON.parse(card.dataset.chapters || '[]'));
+		const bar = card.querySelector<HTMLElement>('.bar');
+		bar?.setAttribute('aria-valuenow', String(s.percent));
+		const fill = bar?.querySelector<HTMLElement>('span');
+		if (fill) fill.style.width = s.percent + '%';
+		const status = card.querySelector('.status');
+		const go = card.querySelector<HTMLAnchorElement>('.go');
+		if (status) status.textContent = s.complete ? 'Completed' : s.started ? `${s.passed} of ${s.total} chapters passed` : 'Not started';
+		if (go) go.textContent = s.complete ? 'View certificate' : s.started ? 'Continue' : 'Start course';
+		if (go && s.complete) go.href = `/learning/courses/${card.dataset.course}/certificate/`;
+		else if (go && s.started && s.next) go.href = `/learning/courses/${card.dataset.course}/${s.next}/`;
+	});
+</script>
+
+<style>
+	.intro { padding: 2.5em 0 1.5em; }
+	.intro p { max-width: 38em; color: rgb(var(--gray)); }
+	.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5em; }
+	.card { background: #fff; border: 1px solid rgb(var(--gray-light)); border-top: 6px solid var(--navy); border-radius: 10px; padding: 1.4em 1.5em; font-size: 0.85em; line-height: 1.55; display: flex; flex-direction: column; }
+	.card.orange { border-top-color: var(--orange); }
+	.card.green { border-top-color: var(--green); }
+	.cat { margin: 0; color: rgb(var(--gray)); font-size: 0.85em; }
+	h2 { font-size: 1.6em; margin: 0.2em 0 0.3em; }
+	h2 a { color: var(--navy); text-decoration: none; }
+	h2 a:hover { text-decoration: underline; }
+	.tag { margin: 0 0 0.6em; }
+	.facts { margin: 0 0 0.8em; color: rgb(var(--gray)); font-size: 0.9em; }
+	.bar { height: 8px; background: rgb(var(--gray-light)); border-radius: 4px; overflow: hidden; }
+	.bar span { display: block; height: 100%; background: var(--green); transition: width 0.3s; }
+	.status { margin: 0.5em 0 1em; font-size: 0.9em; font-weight: 700; color: var(--navy); }
+	.go { align-self: flex-start; margin-top: auto; }
+	@media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+</style>
