@@ -2,6 +2,7 @@
 title: 'What Can Quantum Computers Actually Do Today? Uses, Limits and How to Start Learning'
 description: 'A realistic look at what quantum computers can and cannot do right now, where they may help in future, and free ways to start learning.'
 pubDate: 2026-11-30
+category: 'Technology'
 ---
 
 Headlines about quantum computing often swing between "world-changing breakthrough" and "pure hype". The reality sits in between. This article gives a balanced picture of what quantum computers can do today, where they may be useful, and how you can start learning for free.

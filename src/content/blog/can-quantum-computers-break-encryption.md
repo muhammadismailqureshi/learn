@@ -2,6 +2,7 @@
 title: 'Can Quantum Computers Break Encryption? What You Need to Know'
 description: 'How quantum computers threaten today''s encryption, what "harvest now, decrypt later" means, and how post-quantum cryptography is preparing for it.'
 pubDate: 2026-11-30
+category: 'Technology'
 ---
 
 One of the most common questions about quantum computing is whether it will break the encryption that protects online banking, messaging and websites. The honest answer is: **in the future, probably some of it, and the world is already preparing.** Here is what is actually at risk and what is being done.

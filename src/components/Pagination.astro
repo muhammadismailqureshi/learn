@@ -1,0 +1,66 @@
+---
+interface Props {
+	current: number;
+	last: number;
+	basePath: string; // e.g. '/learning/'
+}
+const { current, last, basePath } = Astro.props;
+const href = (n: number) => (n === 1 ? basePath : `${basePath}${n}/`);
+const pages = Array.from({ length: last }, (_, i) => i + 1);
+---
+
+{
+	last > 1 && (
+		<nav class="pagination" aria-label="Pagination">
+			{current > 1 ? (
+				<a class="pg" rel="prev" href={href(current - 1)}>Previous</a>
+			) : (
+				<span class="pg disabled">Previous</span>
+			)}
+			<ul>
+				{pages.map((n) => (
+					<li>
+						{n === current ? (
+							<span class="pg current" aria-current="page">{n}</span>
+						) : (
+							<a class="pg" href={href(n)} aria-label={`Page ${n}`}>{n}</a>
+						)}
+					</li>
+				))}
+			</ul>
+			{current < last ? (
+				<a class="pg" rel="next" href={href(current + 1)}>Next</a>
+			) : (
+				<span class="pg disabled">Next</span>
+			)}
+		</nav>
+	)
+}
+
+<style>
+	.pagination {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		gap: 0.6em;
+		flex-wrap: wrap;
+		margin: 3em 0 1em;
+		font-size: 0.8em;
+	}
+	ul { display: flex; gap: 0.4em; list-style: none; margin: 0; padding: 0; }
+	.pg {
+		display: inline-block;
+		min-width: 2.4em;
+		padding: 0.45em 0.9em;
+		text-align: center;
+		border: 1px solid rgb(var(--gray-light));
+		border-radius: 6px;
+		background: #fff;
+		color: var(--navy);
+		text-decoration: none;
+		font-weight: 700;
+	}
+	a.pg:hover { border-color: var(--orange); color: var(--navy-deep); }
+	.pg.current { background: var(--navy); border-color: var(--navy); color: #fff; }
+	.pg.disabled { color: #9aa9bd; background: transparent; }
+</style>

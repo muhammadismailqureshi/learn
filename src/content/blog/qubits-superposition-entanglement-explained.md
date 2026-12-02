@@ -2,6 +2,7 @@
 title: 'Qubits, Superposition and Entanglement Explained Simply'
 description: 'The three core ideas behind quantum computing, explained with everyday comparisons and no advanced maths.'
 pubDate: 2026-11-30
+category: 'Technology'
 ---
 
 Three ideas appear in almost every explanation of quantum computing: the qubit, superposition and entanglement. They sound intimidating, but each one can be understood with a simple picture. This guide builds them up one at a time. If you are new to the topic, start with [what quantum computing is](/learning/what-is-quantum-computing/).

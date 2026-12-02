@@ -2,6 +2,7 @@
 title: 'What Is Quantum Computing? A Plain-English Beginner''s Guide'
 description: 'Quantum computing explained without the math: how it differs from the computer you use every day, what it is good at, and what it cannot do.'
 pubDate: 2026-11-30
+category: 'Technology'
 ---
 
 Quantum computing is one of the most talked-about technologies and one of the most misunderstood. You may have read that quantum computers will "try every answer at once" or "replace your laptop". Neither is true. This guide explains what quantum computing actually is, in plain language.

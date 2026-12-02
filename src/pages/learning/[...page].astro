@@ -1,0 +1,85 @@
+---
+import { getCollection } from 'astro:content';
+import BaseHead from '../../components/BaseHead.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import PostCard from '../../components/PostCard.astro';
+import Pagination from '../../components/Pagination.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import { SITE_TITLE } from '../../consts';
+import { sortPosts, getCategory, categorySlug, CATEGORY_INFO } from '../../lib/blog';
+
+export async function getStaticPaths({ paginate }: any) {
+	const posts = sortPosts(await getCollection('blog'));
+	return paginate(posts, { pageSize: 9 });
+}
+
+const { page } = Astro.props;
+const all = await getCollection('blog');
+const categories = [...new Set(all.map(getCategory))].sort();
+const title = page.currentPage > 1 ? `Learning, page ${page.currentPage}` : 'Learning';
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead
+			title={`${title} | ${SITE_TITLE}`}
+			description="Guides on health, medicine, fitness and artificial intelligence, written to be clear, accurate and practical."
+		/>
+	</head>
+	<body>
+		<Header />
+		<main class="wide">
+			<header class="intro">
+				<h1>Almayas Learning</h1>
+				<p>Guides on health, medicine, fitness and artificial intelligence, written to be clear, accurate and practical.</p>
+			</header>
+
+			<nav class="cats" aria-label="Categories">
+				<a class="chip active" href="/learning/">All ({all.length})</a>
+				{
+					categories.map((c) => (
+						<a class="chip" href={`/learning/category/${categorySlug(c)}/`} title={CATEGORY_INFO[c] ?? ''}>
+							{c}
+						</a>
+					))
+				}
+			</nav>
+
+			<div class="grid">
+				{page.data.map((post: any) => <PostCard post={post} />)}
+			</div>
+
+			<p class="range">
+				Showing {page.start + 1} to {page.end + 1} of {page.total} articles
+			</p>
+			<Pagination current={page.currentPage} last={page.lastPage} basePath="/learning/" />
+			<AdSlot slot="" />
+		</main>
+		<Footer />
+	</body>
+</html>
+
+<style>
+	.intro { padding: 2.5em 0 1em; }
+	.intro h1 { margin-bottom: 0.2em; }
+	.intro p { max-width: 36em; color: rgb(var(--gray)); }
+	.cats { display: flex; flex-wrap: wrap; gap: 0.6em; margin: 0.5em 0 1.5em; }
+	.chip {
+		padding: 0.35em 1em;
+		border: 1px solid rgb(var(--gray-light));
+		border-radius: 999px;
+		background: #fff;
+		color: var(--navy);
+		font-size: 0.8em;
+		font-weight: 700;
+		text-decoration: none;
+	}
+	.chip:hover { border-color: var(--orange); }
+	.chip.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+	.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4em; }
+	.range { text-align: center; color: rgb(var(--gray)); font-size: 0.8em; margin: 2em 0 0; }
+	@media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+	@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+</style>
