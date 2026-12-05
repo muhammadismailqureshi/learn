@@ -1649,33 +1649,6 @@ Social media provides a simple way to promote scientific awareness.
 
 Students, teachers, universities, researchers, and technology organizations can share educational content using World Quantum Day hashtags.
 
-### Suggested hashtags
-
-- #WorldQuantumDay
-- #QuantumScience
-- #QuantumPhysics
-- #QuantumComputing
-- #QuantumTechnology
-- #QuantumMechanics
-- #QuantumCommunication
-- #QuantumCity
-- #ScienceEducation
-- #Physics
-
-### Suggested social media post
-
-**Happy World Quantum Day!**
-
-Every April 14, the world celebrates the fascinating science of quantum mechanics and its contribution to modern technology.
-
-From semiconductor chips and lasers to quantum computing, communication, and advanced sensing, quantum science is changing how we understand nature and develop future technologies.
-
-The date April 14 is inspired by 4.14, the rounded first digits of Planck's constant, one of the fundamental constants of quantum physics.
-
-Let's explore the quantum world, encourage scientific curiosity, and inspire the next generation of innovators.
-
-#WorldQuantumDay #QuantumScience #QuantumPhysics #QuantumComputing #ScienceAndTechnology
-
 ## 28. Frequently Asked Questions About World Quantum Day
 
 ### What is World Quantum Day?
