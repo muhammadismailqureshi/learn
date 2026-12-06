@@ -1,0 +1,206 @@
+---
+import BaseHead from '../../components/BaseHead.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { SITE_TITLE } from '../../consts';
+import { courses } from '../../data/courses';
+
+const list = courses.map((c) => ({ slug: c.slug, title: c.title, chapters: c.chapters.map((x) => x.lesson) }));
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={`Your account | ${SITE_TITLE}`} description="Sign in to save your course progress across devices and get verifiable certificates." noAds />
+		<meta name="robots" content="noindex, follow" />
+	</head>
+	<body>
+		<Header />
+		<main class="acct-page" id="root" data-courses={JSON.stringify(list)}>
+			<h1>Your account</h1>
+
+			<section id="disabled" class="card" hidden>
+				<p>Accounts are not switched on yet. Your progress is saved in this browser, and you can still take every course.</p>
+			</section>
+
+			<section id="guest" class="card" hidden>
+				<h2>Sign in</h2>
+				<p>Signing in is optional. It saves your progress across devices, marks your quizzes on our server and lets you generate certificates that anyone can verify. Anything you have already done on this device is carried over.</p>
+				<p class="row"><button id="google" class="btn btn-primary" type="button">Continue with Google</button></p>
+				<form id="email-form" class="email" hidden novalidate>
+					<label for="email">Or get a sign-in link by email</label>
+					<div class="row">
+						<input id="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+						<button class="btn btn-ghost-dark" type="submit">Email me a link</button>
+					</div>
+				</form>
+				<p id="auth-msg" class="msg" role="status"></p>
+				<p class="small">By signing in you agree to our <a href="/terms">Terms of Use</a> and <a href="/privacy-policy">Privacy Policy</a>.</p>
+			</section>
+
+			<section id="member" hidden>
+				<div class="card">
+					<p class="who">Signed in as <strong id="who"></strong></p>
+					<p><button id="signout" class="btn btn-ghost-dark" type="button">Sign out</button></p>
+				</div>
+
+				<div class="card">
+					<h2>Your progress</h2>
+					<ul id="courses" class="plain"></ul>
+				</div>
+
+				<div class="card">
+					<h2>Your certificates</h2>
+					<ul id="certs" class="plain"></ul>
+					<p id="certs-empty" class="small" hidden>You have no certificates yet. Pass every chapter quiz in a course to get one.</p>
+				</div>
+
+				<div class="card danger">
+					<h2>Delete my account</h2>
+					<p>This permanently deletes your sign-in, your progress and your certificates. Certificate links stop working. It cannot be undone.</p>
+					<div id="del-step1"><button id="del-start" class="btn btn-ghost-dark" type="button">Delete my account</button></div>
+					<div id="del-step2" hidden>
+						<label for="del-confirm">Type DELETE to confirm</label>
+						<div class="row">
+							<input id="del-confirm" type="text" autocomplete="off" />
+							<button id="del-go" class="btn btn-danger" type="button" disabled>Permanently delete</button>
+						</div>
+					</div>
+					<p id="del-msg" class="msg" role="status"></p>
+				</div>
+			</section>
+		</main>
+		<Footer />
+	</body>
+</html>
+
+<script>
+	import { initProgress, isSignedIn, currentEmail, summary, signInWithGoogle, signInWithEmail, signOut, deleteAccount, fetchCertificates, takeNext, rememberNext } from '../../scripts/progress';
+	import { accountsEnabled, emailLoginEnabled } from '../../lib/config';
+
+	const $ = (id: string) => document.getElementById(id)!;
+	const courses: { slug: string; title: string; chapters: string[] }[] = JSON.parse($('root').dataset.courses || '[]');
+	const titleOf = (slug: string) => courses.find((c) => c.slug === slug)?.title ?? slug;
+	const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+	function link(text: string, href: string) {
+		const a = document.createElement('a');
+		a.href = href;
+		a.textContent = text;
+		return a;
+	}
+
+	function urlError(): string {
+		const p = new URLSearchParams(location.hash.replace(/^#/, '') + '&' + location.search.replace(/^\?/, ''));
+		return p.get('error_description') || '';
+	}
+
+	function renderGuest() {
+		$('guest').hidden = false;
+		if (emailLoginEnabled) ($('email-form') as HTMLElement).hidden = false;
+		const msg = $('auth-msg');
+		const err = urlError();
+		if (err) msg.textContent = 'Sign-in did not complete. Please try again.';
+		$('google').addEventListener('click', async () => {
+			msg.textContent = '';
+			try { await signInWithGoogle(); } catch { msg.textContent = 'Could not start Google sign-in. Please try again.'; }
+		});
+		($('email-form') as HTMLFormElement).addEventListener('submit', async (e) => {
+			e.preventDefault();
+			const email = ($('email') as HTMLInputElement).value.trim();
+			if (!/^\S+@\S+\.\S+$/.test(email)) { msg.textContent = 'Please enter a valid email address.'; return; }
+			msg.textContent = 'Sending...';
+			try {
+				await signInWithEmail(email);
+				msg.textContent = 'Check your inbox for the sign-in link. It can take a minute, so also look in spam.';
+			} catch {
+				msg.textContent = 'Could not send the link. Check the address and try again.';
+			}
+		});
+	}
+
+	async function renderMember() {
+		$('member').hidden = false;
+		$('who').textContent = currentEmail();
+
+		const ul = $('courses');
+		ul.textContent = '';
+		for (const c of courses) {
+			const s = summary(c.slug, c.chapters);
+			const li = document.createElement('li');
+			li.append(link(c.title, `/learning/courses/${c.slug}/`), ` : ${s.complete ? 'completed' : s.started ? `${s.passed} of ${s.total} chapters passed` : 'not started'}`);
+			ul.append(li);
+		}
+
+		const certs = await fetchCertificates();
+		const cul = $('certs');
+		cul.textContent = '';
+		$('certs-empty').hidden = certs.length > 0;
+		for (const c of certs) {
+			const li = document.createElement('li');
+			const strong = document.createElement('strong');
+			strong.textContent = titleOf(c.course);
+			const meta = document.createElement('div');
+			meta.className = 'small';
+			meta.append(`Issued ${fmt(c.issued_at)}, ID ${c.id}. `, link('View or print', `/learning/courses/${c.course}/certificate/`), ' / ', link('Public verification page', `/certificate/${c.id}`));
+			li.append(strong, meta);
+			cul.append(li);
+		}
+
+		$('signout').addEventListener('click', async () => { await signOut(); location.href = '/account/'; });
+
+		const confirm = $('del-confirm') as HTMLInputElement;
+		const go = $('del-go') as HTMLButtonElement;
+		$('del-start').addEventListener('click', () => { $('del-step1').hidden = true; $('del-step2').hidden = false; confirm.focus(); });
+		confirm.addEventListener('input', () => { go.disabled = confirm.value.trim() !== 'DELETE'; });
+		go.addEventListener('click', async () => {
+			go.disabled = true;
+			$('del-msg').textContent = 'Deleting...';
+			try {
+				await deleteAccount();
+				$('member').hidden = true;
+				$('disabled').hidden = false;
+				$('disabled').innerHTML = '';
+				const p = document.createElement('p');
+				p.textContent = 'Your account and its data have been deleted.';
+				$('disabled').append(p);
+			} catch {
+				$('del-msg').textContent = 'Could not delete the account. Please try again or email us.';
+				go.disabled = false;
+			}
+		});
+	}
+
+	(async () => {
+		if (!accountsEnabled) { $('disabled').hidden = false; return; }
+		await initProgress();
+		if (isSignedIn()) {
+			const next = takeNext();
+			if (next) { location.replace(next); return; }
+			await renderMember();
+		} else {
+			renderGuest();
+		}
+	})();
+</script>
+
+<style>
+	.acct-page { max-width: 760px; }
+	.card { background: #fff; border: 1px solid rgb(var(--gray-light)); border-top: 6px solid var(--orange); border-radius: 10px; padding: 1.3em 1.6em; margin: 1.2em 0; font-size: 0.9em; }
+	.card h2 { font-size: 1.3em; }
+	.card.danger { border-top-color: #c0392b; }
+	.row { display: flex; gap: 0.8em; flex-wrap: wrap; margin: 0.5em 0; }
+	.email { margin-top: 1.4em; }
+	label { font-weight: 700; display: block; margin-bottom: 0.3em; }
+	input[type='email'], input[type='text'] { flex: 1; min-width: 220px; padding: 0.6em 0.8em; border: 2px solid rgb(var(--gray-light)); border-radius: 6px; }
+	.msg { min-height: 1.2em; font-weight: 700; color: var(--navy); margin: 0.6em 0 0; }
+	.small { font-size: 0.85em; color: rgb(var(--gray)); }
+	.plain { list-style: none; padding: 0; margin: 0; }
+	.plain li { padding: 0.5em 0; border-top: 1px solid rgb(var(--gray-light)); }
+	.plain li:first-child { border-top: 0; }
+	button.btn { cursor: pointer; }
+	button:disabled { opacity: 0.5; cursor: not-allowed; }
+	.btn-ghost-dark { border-color: var(--navy); color: var(--navy); background: transparent; }
+	.btn-ghost-dark:hover { background: var(--navy); color: #fff; }
+	.btn-danger { background: #c0392b; color: #fff; }
+</style>

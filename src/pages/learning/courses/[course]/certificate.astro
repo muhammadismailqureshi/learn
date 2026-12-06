@@ -23,6 +23,12 @@ const lessons = course.chapters.map((c: any) => c.lesson);
 		<main class="cert-page" id="root" data-course={course.slug} data-code={course.code} data-title={course.title} data-chapters={JSON.stringify(lessons)} data-pass={PASS_MARK}>
 			<p class="crumb no-print"><a href="/learning/courses/">Courses</a> / <a href={`/learning/courses/${course.slug}/`}>{course.title}</a> / Certificate</p>
 
+			<section id="signin" class="locked no-print" hidden>
+				<h1>Sign in to get your certificate</h1>
+				<p>Certificates are tied to your account, so each one has its own ID that anyone can check on our verification page. Signing in also saves your progress across devices. Anything you have already done on this device is carried over.</p>
+				<p><a class="btn btn-primary" id="signin-link" href="/account/">Sign in</a></p>
+			</section>
+
 			<section id="locked" class="locked no-print" hidden>
 				<h1>Certificate not available yet</h1>
 				<p id="locked-text"></p>
@@ -31,11 +37,12 @@ const lessons = course.chapters.map((c: any) => c.lesson);
 
 			<section id="unlocked" hidden>
 				<div class="controls no-print">
-					<h1>Congratulations!</h1>
-					<p>You passed every chapter quiz. Enter your name exactly as you want it to appear, then print or save the certificate as a PDF.</p>
+					<h1 id="ctl-title">Congratulations!</h1>
+					<p id="ctl-text">You passed every chapter quiz. Enter your name exactly as you want it to appear.</p>
 					<label for="name">Your name</label>
 					<div class="row">
 						<input id="name" type="text" maxlength="60" autocomplete="name" placeholder="Full name" />
+						<button id="issue" class="btn btn-primary" type="button" hidden>Get my certificate</button>
 						<button id="print" class="btn btn-primary" type="button">Print or save as PDF</button>
 					</div>
 					<p id="name-msg" class="name-msg" role="alert"></p>
@@ -55,6 +62,7 @@ const lessons = course.chapters.map((c: any) => c.lesson);
 							<div class="seal" aria-hidden="true">A</div>
 							<div><span id="c-id"></span><small>Certificate ID</small></div>
 						</div>
+						<p class="verify" id="c-verify-wrap" hidden>Verify this certificate at <strong id="c-verify"></strong></p>
 						<p class="fine">This is a certificate of completion for a self-paced educational course. It is not an accredited qualification or professional certification.</p>
 					</div>
 				</div>
@@ -65,12 +73,16 @@ const lessons = course.chapters.map((c: any) => c.lesson);
 </html>
 
 <script>
-	import { summary, getName, setName, getChapter } from '../../../../scripts/progress';
+	import { initProgress, summary, getName, setName, getChapter, isSignedIn, fetchCertificates, issueCertificate, rememberNext, friendlyError } from '../../../../scripts/progress';
+	import type { CertInfo } from '../../../../scripts/progress';
+	import { accountsEnabled } from '../../../../lib/config';
+
 	const root = document.getElementById('root')!;
 	const slug = root.dataset.course!;
 	const code = root.dataset.code!;
 	const lessons: string[] = JSON.parse(root.dataset.chapters || '[]');
-	const s = summary(slug, lessons);
+	const $ = (id: string) => document.getElementById(id)!;
+	const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 	function hash(str: string) {
 		let h = 2166136261;
@@ -78,33 +90,90 @@ const lessons = course.chapters.map((c: any) => c.lesson);
 		return (h >>> 0).toString(36).toUpperCase().padStart(7, '0');
 	}
 
-	if (!s.complete) {
+	function showLocked(s: ReturnType<typeof summary>) {
 		const missing = lessons.filter((l) => !getChapter(slug, l).passed).length;
-		document.getElementById('locked')!.hidden = false;
-		document.getElementById('locked-text')!.textContent = `You have passed ${s.passed} of ${s.total} chapter quizzes. Pass the remaining ${missing} with at least ${root.dataset.pass}% to unlock your certificate. Progress is saved in this browser, so use the same browser and device you studied on.`;
-		const cont = document.getElementById('continue') as HTMLAnchorElement;
+		$('locked').hidden = false;
+		$('locked-text').textContent = `You have passed ${s.passed} of ${s.total} chapter quizzes. Pass the remaining ${missing} with at least ${root.dataset.pass}% to unlock your certificate.${accountsEnabled ? '' : ' Progress is saved in this browser, so use the same browser and device you studied on.'}`;
+		const cont = $('continue') as HTMLAnchorElement;
 		if (s.next) cont.href = `/learning/courses/${slug}/${s.next}/`;
-	} else {
-		document.getElementById('unlocked')!.hidden = false;
-		const nameInput = document.getElementById('name') as HTMLInputElement;
-		const cName = document.getElementById('c-name')!;
-		const when = new Date(s.last || Date.now());
-		const dateStr = when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-		document.getElementById('c-date')!.textContent = dateStr;
-		document.getElementById('c-avg')!.textContent = String(s.average);
-		nameInput.value = getName();
+	}
 
+	// ---- Verified certificate (accounts enabled, signed in) ----
+	function showIssued(info: CertInfo) {
+		$('unlocked').hidden = false;
+		$('certificate').hidden = false;
+		const nameInput = $('name') as HTMLInputElement;
+		nameInput.value = info.name;
+		$('c-name').textContent = info.name;
+		$('c-avg').textContent = String(info.average);
+		$('c-date').textContent = fmt(new Date(info.issued_at));
+		$('c-id').textContent = info.id;
+		$('c-verify').textContent = `${location.origin}/certificate/${info.id}`;
+		$('c-verify-wrap').hidden = false;
+		$('ctl-title').textContent = 'Your certificate';
+		$('ctl-text').textContent = 'Your certificate is ready. You can correct the spelling of your name below and update it, then print or save it as a PDF.';
+		const issue = $('issue') as HTMLButtonElement;
+		issue.hidden = false;
+		issue.textContent = 'Update name';
+	}
+
+	async function runVerified(s: ReturnType<typeof summary>) {
+		const certs = await fetchCertificates();
+		const existing = certs.find((c) => c.course === slug);
+		const nameInput = $('name') as HTMLInputElement;
+		const msg = $('name-msg');
+		const issue = $('issue') as HTMLButtonElement;
+
+		if (existing) showIssued(existing);
+		else if (s.complete) {
+			$('unlocked').hidden = false;
+			$('certificate').hidden = true;
+			($('print') as HTMLButtonElement).hidden = true;
+			issue.hidden = false;
+			nameInput.value = getName();
+		} else {
+			showLocked(s);
+			return;
+		}
+
+		issue.addEventListener('click', async () => {
+			const n = nameInput.value.trim();
+			if (n.length < 2) { msg.textContent = 'Please enter your name first.'; nameInput.focus(); return; }
+			msg.textContent = '';
+			issue.disabled = true;
+			try {
+				const info = await issueCertificate(slug, n);
+				setName(n);
+				showIssued(info);
+				($('print') as HTMLButtonElement).hidden = false;
+				msg.textContent = '';
+			} catch (err) {
+				msg.textContent = friendlyError(String((err as Error).message));
+			}
+			issue.disabled = false;
+		});
+		$('print').addEventListener('click', () => window.print());
+		nameInput.addEventListener('input', () => { if (!$('certificate').hidden && !existing) $('c-name').textContent = nameInput.value.trim() || 'Your Name'; });
+	}
+
+	// ---- Unverified, this-device-only certificate (accounts not enabled) ----
+	function runLocal(s: ReturnType<typeof summary>) {
+		$('unlocked').hidden = false;
+		const nameInput = $('name') as HTMLInputElement;
+		const when = new Date(s.last || Date.now());
+		$('c-date').textContent = fmt(when);
+		$('c-avg').textContent = String(s.average);
+		nameInput.value = getName();
 		function update() {
 			const n = nameInput.value.trim();
-			cName.textContent = n || 'Your Name';
-			document.getElementById('c-id')!.textContent = `ALM-${code}-${hash(`${n}|${slug}|${when.toISOString().slice(0, 10)}`)}`;
+			$('c-name').textContent = n || 'Your Name';
+			$('c-id').textContent = `ALM-${code}-${hash(`${n}|${slug}|${when.toISOString().slice(0, 10)}`)}`;
 		}
 		nameInput.addEventListener('input', update);
 		update();
-
-		document.getElementById('print')!.addEventListener('click', () => {
+		$('print').addEventListener('click', () => {
 			const n = nameInput.value.trim();
-			const msg = document.getElementById('name-msg')!;
+			const msg = $('name-msg');
 			if (n.length < 2) { msg.textContent = 'Please enter your name first.'; nameInput.focus(); return; }
 			msg.textContent = '';
 			setName(n);
@@ -112,6 +181,19 @@ const lessons = course.chapters.map((c: any) => c.lesson);
 			window.print();
 		});
 	}
+
+	(async () => {
+		await initProgress();
+		const s = summary(slug, lessons);
+		if (!accountsEnabled) {
+			if (s.complete) runLocal(s); else showLocked(s);
+		} else if (!isSignedIn()) {
+			$('signin').hidden = false;
+			$('signin-link').addEventListener('click', () => rememberNext());
+		} else {
+			await runVerified(s);
+		}
+	})();
 </script>
 
 <style>
@@ -139,7 +221,9 @@ const lessons = course.chapters.map((c: any) => c.lesson);
 	.foot div { display: flex; flex-direction: column; border-top: 1px solid rgb(var(--gray)); padding-top: 0.3em; font-weight: 700; color: var(--navy); }
 	.foot small { font-weight: 400; color: rgb(var(--gray)); }
 	.foot .seal { border: 0; width: 4em; height: 4em; border-radius: 50%; background: var(--orange); color: var(--navy-deep); font-family: var(--font-head); font-weight: 800; font-size: 1.6em; align-items: center; justify-content: center; box-shadow: 0 0 0 6px var(--green) inset; padding: 0; }
-	.fine { font-size: 0.7em; color: rgb(var(--gray)); margin: 1em 0 0; max-width: 40em; }
+	.verify { font-size: 0.75em; margin: 0.8em 0 0; color: rgb(var(--gray-dark)); }
+	.verify strong { word-break: break-all; }
+	.fine { font-size: 0.7em; color: rgb(var(--gray)); margin: 0.6em 0 0; max-width: 40em; }
 	@media (max-width: 720px) { .certificate { aspect-ratio: auto; border-width: 8px; } .inner { padding: 1em; } .foot { grid-template-columns: 1fr; } .certificate h2 { font-size: 1.8em; } }
 </style>
 

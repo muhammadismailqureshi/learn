@@ -57,20 +57,23 @@ const cards = courses.map((c) => ({
 </html>
 
 <script>
-	import { summary } from '../../../scripts/progress';
-	document.querySelectorAll<HTMLElement>('.card[data-course]').forEach((card) => {
-		const s = summary(card.dataset.course!, JSON.parse(card.dataset.chapters || '[]'));
-		const bar = card.querySelector<HTMLElement>('.bar');
-		bar?.setAttribute('aria-valuenow', String(s.percent));
-		const fill = bar?.querySelector<HTMLElement>('span');
-		if (fill) fill.style.width = s.percent + '%';
-		const status = card.querySelector('.status');
-		const go = card.querySelector<HTMLAnchorElement>('.go');
-		if (status) status.textContent = s.complete ? 'Completed' : s.started ? `${s.passed} of ${s.total} chapters passed` : 'Not started';
-		if (go) go.textContent = s.complete ? 'View certificate' : s.started ? 'Continue' : 'Start course';
-		if (go && s.complete) go.href = `/learning/courses/${card.dataset.course}/certificate/`;
-		else if (go && s.started && s.next) go.href = `/learning/courses/${card.dataset.course}/${s.next}/`;
-	});
+	import { initProgress, summary } from '../../../scripts/progress';
+	(async () => {
+		await initProgress();
+		document.querySelectorAll<HTMLElement>('.card[data-course]').forEach((card) => {
+			const s = summary(card.dataset.course!, JSON.parse(card.dataset.chapters || '[]'));
+			const bar = card.querySelector<HTMLElement>('.bar');
+			bar?.setAttribute('aria-valuenow', String(s.percent));
+			const fill = bar?.querySelector<HTMLElement>('span');
+			if (fill) fill.style.width = s.percent + '%';
+			const status = card.querySelector('.status');
+			const go = card.querySelector<HTMLAnchorElement>('.go');
+			if (status) status.textContent = s.complete ? 'Completed' : s.started ? `${s.passed} of ${s.total} chapters passed` : 'Not started';
+			if (go) go.textContent = s.complete ? 'View certificate' : s.started ? 'Continue' : 'Start course';
+			if (go && s.complete) go.href = `/learning/courses/${card.dataset.course}/certificate/`;
+			else if (go && s.started && s.next) go.href = `/learning/courses/${card.dataset.course}/${s.next}/`;
+		});
+	})();
 </script>
 
 <style>

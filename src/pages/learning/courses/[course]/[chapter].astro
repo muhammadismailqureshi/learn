@@ -54,6 +54,7 @@ const next = index < course.chapters.length - 1 ? course.chapters[index + 1] : n
 					<p class="side-title">{course.title}</p>
 					<div class="bar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span style="width:0%"></span></div>
 					<p id="side-status" class="side-status"></p>
+					<p id="acct" class="acct"></p>
 					<ol>
 						{
 							course.chapters.map((c: any, i: number) => (
@@ -128,7 +129,8 @@ const next = index < course.chapters.length - 1 ? course.chapters[index + 1] : n
 </html>
 
 <script>
-	import { getChapter, setRead, recordQuiz, summary } from '../../../../scripts/progress';
+	import { initProgress, getChapter, setRead, submitQuiz, summary, isSignedIn, currentEmail, rememberNext, friendlyError } from '../../../../scripts/progress';
+	import { accountsEnabled } from '../../../../lib/config';
 
 	const root = document.getElementById('lesson')!;
 	const course = root.dataset.course!;
@@ -145,7 +147,21 @@ const next = index < course.chapters.length - 1 ? course.chapters[index + 1] : n
 	const retake = document.getElementById('retake') as HTMLButtonElement;
 	const submit = document.getElementById('submit') as HTMLButtonElement;
 	const best = document.getElementById('best')!;
+	const acct = document.getElementById('acct')!;
 
+	function refreshAccount() {
+		if (!accountsEnabled) { acct.hidden = true; return; }
+		acct.textContent = '';
+		if (isSignedIn()) {
+			acct.textContent = `Signed in as ${currentEmail()}. Your progress syncs across devices.`;
+		} else {
+			const a = document.createElement('a');
+			a.href = '/account/';
+			a.textContent = 'Sign in';
+			a.addEventListener('click', () => rememberNext());
+			acct.append('Saved on this device only. ', a, ' to sync across devices and get a verified certificate.');
+		}
+	}
 	function refreshSide() {
 		const s = summary(course, lessons);
 		const bar = document.querySelector<HTMLElement>('.bar')!;
@@ -168,13 +184,6 @@ const next = index < course.chapters.length - 1 ? course.chapters[index + 1] : n
 		markBtn.classList.toggle('on', !!(c.read || c.passed));
 		best.textContent = c.best != null ? `Your best score: ${c.best}%${c.passed ? ' (passed)' : ''}` : '';
 	}
-	markBtn.addEventListener('click', () => {
-		const c = getChapter(course, chapter);
-		if (c.passed) return; // a passed chapter stays marked as read
-		setRead(course, chapter, !c.read);
-		refreshRead();
-		refreshSide();
-	});
 
 	function nextLink(): { href: string; label: string } {
 		const s = summary(course, lessons);
@@ -194,58 +203,76 @@ const next = index < course.chapters.length - 1 ? course.chapters[index + 1] : n
 		submit.hidden = false;
 		msg.textContent = '';
 	}
-	retake.addEventListener('click', () => { reset(); form.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
-	form.addEventListener('submit', (e) => {
-		e.preventDefault();
-		const chosen = answers.map((_, i) => {
-			const el = form.querySelector<HTMLInputElement>(`input[name=q${i}]:checked`);
-			return el ? Number(el.value) : -1;
+	(async () => {
+		await initProgress();
+
+		markBtn.addEventListener('click', () => {
+			const c = getChapter(course, chapter);
+			if (c.passed) return; // a passed chapter stays marked as read
+			setRead(course, chapter, !c.read);
+			refreshRead();
+			refreshSide();
 		});
-		if (chosen.includes(-1)) {
-			msg.textContent = 'Please answer every question before submitting.';
-			return;
-		}
-		msg.textContent = '';
-		let correct = 0;
-		chosen.forEach((c, i) => {
-			const q = form.querySelector<HTMLElement>(`.q[data-q="${i}"]`)!;
-			const ok = c === answers[i];
-			if (ok) correct++;
-			q.classList.add(ok ? 'right' : 'wrong');
-			const ex = q.querySelector<HTMLElement>('.explain')!;
-			ex.hidden = false;
-			ex.querySelector('.verdict')!.textContent = ok ? 'Correct.' : 'Not quite.';
-			q.querySelectorAll<HTMLInputElement>('input').forEach((inp) => (inp.disabled = true));
+		retake.addEventListener('click', () => { reset(); form.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
+		form.addEventListener('submit', async (e) => {
+			e.preventDefault();
+			const chosen = answers.map((_, i) => {
+				const el = form.querySelector<HTMLInputElement>(`input[name=q${i}]:checked`);
+				return el ? Number(el.value) : -1;
+			});
+			if (chosen.includes(-1)) {
+				msg.textContent = 'Please answer every question before submitting.';
+				return;
+			}
+			msg.textContent = '';
+			submit.disabled = true;
+			let res;
+			try {
+				res = await submitQuiz(course, chapter, chosen, answers, passMark);
+			} catch (err) {
+				msg.textContent = friendlyError(String((err as Error).message));
+				submit.disabled = false;
+				return;
+			}
+			submit.disabled = false;
+			chosen.forEach((_, i) => {
+				const q = form.querySelector<HTMLElement>(`.q[data-q="${i}"]`)!;
+				const ok = res.results[i];
+				q.classList.add(ok ? 'right' : 'wrong');
+				const ex = q.querySelector<HTMLElement>('.explain')!;
+				ex.hidden = false;
+				ex.querySelector('.verdict')!.textContent = ok ? 'Correct.' : 'Not quite.';
+				q.querySelectorAll<HTMLInputElement>('input').forEach((inp) => (inp.disabled = true));
+			});
+			const n = nextLink();
+			result.hidden = false;
+			result.className = 'result ' + (res.passed ? 'pass' : 'fail');
+			result.innerHTML = '';
+			const h = document.createElement('h3');
+			h.textContent = res.passed ? `Passed: ${res.percent}%` : `Not passed yet: ${res.percent}%`;
+			const p = document.createElement('p');
+			p.textContent = `You answered ${res.correct} of ${answers.length} correctly. ${res.passed ? 'Well done.' : `You need ${passMark}% to pass. Review the chapter and try again.`}${res.best > res.percent ? ` Your best score is ${res.best}%.` : ''}`;
+			result.append(h, p);
+			if (res.passed) {
+				const a = document.createElement('a');
+				a.className = 'btn btn-primary';
+				a.href = n.href;
+				a.textContent = n.label;
+				result.append(a);
+			}
+			submit.hidden = true;
+			retake.hidden = false;
+			refreshRead();
+			refreshSide();
+			result.scrollIntoView({ behavior: 'smooth', block: 'center' });
 		});
-		const percent = Math.round((correct / answers.length) * 100);
-		const state = recordQuiz(course, chapter, percent, passMark);
-		const passed = percent >= passMark;
-		const n = nextLink();
-		result.hidden = false;
-		result.className = 'result ' + (passed ? 'pass' : 'fail');
-		result.innerHTML = '';
-		const h = document.createElement('h3');
-		h.textContent = passed ? `Passed: ${percent}%` : `Not passed yet: ${percent}%`;
-		const p = document.createElement('p');
-		p.textContent = `You answered ${correct} of ${answers.length} correctly. ${passed ? 'Well done.' : `You need ${passMark}% to pass. Review the chapter and try again.`}${state.best != null && state.best > percent ? ` Your best score is ${state.best}%.` : ''}`;
-		result.append(h, p);
-		if (passed) {
-			const a = document.createElement('a');
-			a.className = 'btn btn-primary';
-			a.href = n.href;
-			a.textContent = n.label;
-			result.append(a);
-		}
-		submit.hidden = true;
-		retake.hidden = false;
+
+		refreshAccount();
 		refreshRead();
 		refreshSide();
-		result.scrollIntoView({ behavior: 'smooth', block: 'center' });
-	});
-
-	refreshRead();
-	refreshSide();
+	})();
 </script>
 
 <style>
@@ -258,6 +285,7 @@ const next = index < course.chapters.length - 1 ? course.chapters[index + 1] : n
 	.bar { height: 8px; background: rgb(var(--gray-light)); border-radius: 4px; overflow: hidden; }
 	.bar span { display: block; height: 100%; background: var(--green); transition: width 0.3s; }
 	.side-status { margin: 0.4em 0 0.8em; color: rgb(var(--gray)); font-weight: 700; }
+	.acct { margin: 0 0 0.8em; font-size: 0.9em; color: rgb(var(--gray)); }
 	.side ol { list-style: none; margin: 0; padding: 0; }
 	.side li { margin: 0 0 0.3em; }
 	.side li a { display: flex; gap: 0.7em; align-items: center; padding: 0.45em 0.4em; border-radius: 6px; color: var(--navy); text-decoration: none; }

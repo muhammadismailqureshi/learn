@@ -9,9 +9,11 @@ export default defineConfig({
     site: 'https://almayas.com.pk',
     integrations: [
         mdx(),
-        // Keep course lesson and certificate pages (noindex) out of the sitemap
+        // Keep noindex pages out of the sitemap: course lessons and certificates, the account page and the verification page
         sitemap({
-            filter: (page) => !/\/learning\/courses\/[^/]+\/[^/]+\/?$/.test(page),
+            filter: (page) =>
+                !/\/learning\/courses\/[^/]+\/[^/]+\/?$/.test(page) &&
+                !/\/(account|certificate-verify)\/?$/.test(page),
         }),
     ],
     fonts: [

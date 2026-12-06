@@ -51,7 +51,7 @@ const medical = ['Health', 'Medicine', 'Fitness'].includes(course.category);
 					<p class="panel-title">Your progress</p>
 					<div class="bar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span style="width:0%"></span></div>
 					<p id="status" class="status">Not started</p>
-					<p class="small">Saved in this browser. <button id="reset" class="linkbtn">Reset progress</button></p>
+					<p class="small" id="note"></p>
 				</aside>
 			</header>
 
@@ -91,10 +91,40 @@ const medical = ['Health', 'Medicine', 'Fitness'].includes(course.category);
 </html>
 
 <script>
-	import { summary, getChapter, resetCourse } from '../../../../scripts/progress';
+	import { initProgress, summary, getChapter, resetCourse, isSignedIn, currentEmail, rememberNext } from '../../../../scripts/progress';
+	import { accountsEnabled } from '../../../../lib/config';
 	const top = document.querySelector<HTMLElement>('.top')!;
 	const slug = top.dataset.course!;
 	const lessons: string[] = JSON.parse(top.dataset.chapters || '[]');
+
+	function renderNote() {
+		const note = document.getElementById('note')!;
+		note.textContent = '';
+		if (isSignedIn()) {
+			note.textContent = `Signed in as ${currentEmail()}. Your progress syncs across devices.`;
+			return;
+		}
+		if (accountsEnabled) {
+			const a = document.createElement('a');
+			a.href = '/account/';
+			a.textContent = 'Sign in';
+			a.addEventListener('click', () => rememberNext());
+			note.append('Saved on this device. ', a, ' to sync across devices and get a verified certificate. ');
+		} else {
+			note.append('Saved in this browser. ');
+		}
+		const btn = document.createElement('button');
+		btn.id = 'reset';
+		btn.className = 'linkbtn';
+		btn.textContent = 'Reset progress';
+		btn.addEventListener('click', () => {
+			if (confirm('Reset your progress for this course on this browser?')) {
+				resetCourse(slug);
+				render();
+			}
+		});
+		note.append(btn);
+	}
 
 	function render() {
 		const s = summary(slug, lessons);
@@ -118,13 +148,12 @@ const medical = ['Health', 'Medicine', 'Fitness'].includes(course.category);
 		const cert = document.getElementById('cert') as HTMLAnchorElement;
 		cert.textContent = s.complete ? 'Get your certificate' : `Certificate (${s.passed}/${s.total} chapters passed)`;
 	}
-	document.getElementById('reset')!.addEventListener('click', () => {
-		if (confirm('Reset your progress for this course on this browser?')) {
-			resetCourse(slug);
-			render();
-		}
-	});
-	render();
+
+	(async () => {
+		await initProgress();
+		renderNote();
+		render();
+	})();
 </script>
 
 <style>

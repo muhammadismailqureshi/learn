@@ -1,0 +1,109 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { SITE_TITLE } from '../consts';
+import { courses } from '../data/courses';
+
+const titles = Object.fromEntries(courses.map((c) => [c.slug, c.title]));
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={`Verify a certificate | ${SITE_TITLE}`} description="Check that an Almayas Learning certificate of completion is genuine." noAds />
+		<meta name="robots" content="noindex, follow" />
+	</head>
+	<body>
+		<Header />
+		<main class="verify-page" id="root" data-titles={JSON.stringify(titles)}>
+			<h1>Verify a certificate</h1>
+
+			<section id="result" class="card" hidden aria-live="polite"></section>
+
+			<form id="lookup" class="card" novalidate>
+				<label for="cid">Certificate ID</label>
+				<div class="row">
+					<input id="cid" type="text" placeholder="ALM-XXXXXXXXXX" autocomplete="off" />
+					<button class="btn btn-primary" type="submit">Verify</button>
+				</div>
+				<p class="small">The ID is printed at the bottom of every certificate. A certificate only shows that the holder passed our online course quizzes. We do not check anyone's identity.</p>
+			</form>
+		</main>
+		<Footer />
+	</body>
+</html>
+
+<script>
+	import { verifyCertificate } from '../scripts/progress';
+	import { accountsEnabled } from '../lib/config';
+
+	const $ = (id: string) => document.getElementById(id)!;
+	const titles: Record<string, string> = JSON.parse($('root').dataset.titles || '{}');
+	const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+	function idFromUrl(): string {
+		const parts = location.pathname.split('/').filter(Boolean);
+		if (parts[0] === 'certificate' && parts[1]) return decodeURIComponent(parts[1]);
+		return new URLSearchParams(location.search).get('id') || '';
+	}
+
+	function show(kind: 'ok' | 'bad' | 'err', title: string, lines: string[]) {
+		const box = $('result');
+		box.hidden = false;
+		box.className = `card ${kind}`;
+		box.textContent = '';
+		const h = document.createElement('h2');
+		h.textContent = title;
+		box.append(h);
+		for (const l of lines) {
+			const p = document.createElement('p');
+			p.textContent = l;
+			box.append(p);
+		}
+	}
+
+	async function check(id: string) {
+		if (!accountsEnabled) { show('err', 'Verification is not available yet', ['Please try again later.']); return; }
+		show('err', 'Checking...', []);
+		try {
+			const r = await verifyCertificate(id);
+			if (r.valid) {
+				show('ok', 'This certificate is genuine', [
+					`Awarded to: ${r.name}`,
+					`Course: ${titles[r.course!] ?? r.course}`,
+					`Average quiz score: ${r.average}%`,
+					`Date issued: ${fmt(r.issued_at!)}`,
+					`Certificate ID: ${id.toUpperCase()}`,
+				]);
+			} else {
+				show('bad', 'No certificate found', [`We have no certificate with the ID ${id}. Check the ID and try again.`]);
+			}
+		} catch {
+			show('err', 'Could not check right now', ['Please try again in a moment.']);
+		}
+	}
+
+	$('lookup').addEventListener('submit', (e) => {
+		e.preventDefault();
+		const v = ($('cid') as HTMLInputElement).value.trim();
+		if (v) location.href = `/certificate-verify/?id=${encodeURIComponent(v)}`;
+	});
+
+	const id = idFromUrl();
+	if (id) { ($('cid') as HTMLInputElement).value = id; check(id); }
+</script>
+
+<style>
+	.verify-page { max-width: 720px; }
+	.card { background: #fff; border: 1px solid rgb(var(--gray-light)); border-top: 6px solid var(--orange); border-radius: 10px; padding: 1.3em 1.6em; margin: 1.2em 0; font-size: 0.9em; }
+	.card.ok { border-top-color: var(--green); background: #e7f6ec; }
+	.card.bad { border-top-color: #c0392b; background: #fdecea; }
+	.card h2 { font-size: 1.4em; }
+	.card p { margin: 0.2em 0; }
+	label { font-weight: 700; display: block; margin-bottom: 0.3em; }
+	.row { display: flex; gap: 0.8em; flex-wrap: wrap; }
+	input[type='text'] { flex: 1; min-width: 220px; padding: 0.6em 0.8em; border: 2px solid rgb(var(--gray-light)); border-radius: 6px; }
+	.small { font-size: 0.85em; color: rgb(var(--gray)); margin-top: 0.8em; }
+	button.btn { cursor: pointer; }
+</style>
