@@ -17,17 +17,23 @@ interface Props {
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
 const { title, description, image = FallbackImage, noAds = false } = Astro.props;
+const path = Astro.url.pathname;
+const skipTag = path.startsWith('/account') || path.startsWith('/certificate');
 ---
 
 <!-- Google Tag (G-M59YYLM4KT) -->
-<script is:inline async src="https://www.googletagmanager.com/gtm.js?id=G-M59YYLM4KT"></script>
-<script is:inline>
-	window.dataLayer = window.dataLayer || [];
-	function gtag() {
-		window.dataLayer.push(arguments);
-	}
-	gtag('js', new Date());
-</script>
+ {!skipTag && (
+  <>
+		<script is:inline async src="https://www.googletagmanager.com/gtm.js?id=G-M59YYLM4KT"></script>
+		<script is:inline>
+			window.dataLayer = window.dataLayer || [];
+			function gtag() {
+				window.dataLayer.push(arguments);
+			}
+			gtag('js', new Date());
+		</script>
+	</>
+)}
 <!-- End Google Tag -->
  
 
