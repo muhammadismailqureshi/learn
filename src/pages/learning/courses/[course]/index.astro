@@ -10,16 +10,23 @@ import { readingTime } from '../../../../lib/blog';
 export async function getStaticPaths() {
 	const blog = await getCollection('blog');
 	const byId = new Map(blog.map((e) => [e.id, e]));
-	return courses.map((course) => ({
+	return courses.map((course) => {
+	const chapters = course.chapters.flatMap((ch) => {
+		const lesson = byId.get(ch.lesson);
+		if (!lesson) {
+			console.warn(
+				`[course:${course.slug}] chapter "${ch.title}" references missing lesson "${ch.lesson}" — skipping`
+			);
+			return [];
+		}
+		return [{ ...ch, minutes: readingTime(lesson.body) + 4 }];
+	});
+
+	return {
 		params: { course: course.slug },
-		props: {
-			course,
-			chapters: course.chapters.map((ch) => ({
-				...ch,
-				minutes: readingTime(byId.get(ch.lesson)?.body) + 4,
-			})),
-		},
-	}));
+		props: { course, chapters },
+	};
+});
 }
 
 const { course, chapters } = Astro.props;
