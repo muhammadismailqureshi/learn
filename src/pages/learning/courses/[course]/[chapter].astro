@@ -10,14 +10,37 @@ import { readingTime } from '../../../../lib/blog';
 export async function getStaticPaths() {
 	const blog = await getCollection('blog');
 	const byId = new Map(blog.map((e) => [e.id, e]));
-	return courses.flatMap((course) =>
-		course.chapters.map((chapter, index) => ({
-			params: { course: course.slug, chapter: chapter.lesson },
-			props: { course, chapter, index, entry: byId.get(chapter.lesson)! },
-		})),
-	);
-}
 
+	const paths = [];
+	const missing: string[] = [];
+
+	for (const course of courses) {
+		for (let index = 0; index < course.chapters.length; index++) {
+			const chapter = course.chapters[index];
+			const entry = byId.get(chapter.lesson);
+
+			if (!entry) {
+				missing.push(`${course.slug}/${chapter.lesson}`);
+				continue;
+			}
+
+			paths.push({
+				params: { course: course.slug, chapter: chapter.lesson },
+				props: { course, chapter, index, entry },
+			});
+		}
+	}
+
+	if (missing.length) {
+		console.warn(
+			`\n[chapter] Skipped ${missing.length} chapter(s) with no matching blog entry:\n` +
+			missing.map((m) => `  • ${m}`).join('\n') +
+			'\n  Add the .md/.mdx file to src/content/blog/ (its id must equal chapter.lesson).\n'
+		);
+	}
+
+	return paths;
+}
 const { course, chapter, index, entry } = Astro.props;
 const { Content } = await render(entry);
 const lessons = course.chapters.map((c: any) => c.lesson);
