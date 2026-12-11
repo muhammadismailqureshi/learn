@@ -2,4 +2,5 @@
 /blog/*      /learning/:splat 301
 
 # Pretty certificate links: /certificate/ALM-XXXXXXXXXX shows the verification page
-/certificate/*  /certificate-verify/  200
+/certificate/*  /certificate-verify/?id=:splat  301
+/certificate/  /certificate-verify/  301

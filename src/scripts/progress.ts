@@ -334,3 +334,18 @@ export function friendlyError(message: string): string {
 	if (message.includes('not_signed_in')) return 'Please sign in again.';
 	return 'Something went wrong. Check your connection and try again.';
 }
+export function pruneCourse(course: string, validLessons: string[]) {
+	const all = load();
+	const st = all[course];
+	if (!st) return;
+
+	const valid = new Set(validLessons);
+	let changed = false;
+	for (const k of Object.keys(st)) {
+		if (!valid.has(k)) {
+			delete st[k];
+			changed = true;
+		}
+	}
+	if (changed) save(all); // whatever your write primitive is named
+}
