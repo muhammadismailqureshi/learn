@@ -3,7 +3,7 @@
 title: "World Quantum Day: History, Significance, Quantum Physics, Technology, and Global Celebrations"
 description: "Explore World Quantum Day, celebrated every April 14. Discover why the date matters, the history of quantum physics, Planck's constant, quantum computing, quantum communication, real-world applications, educational activities, and future opportunities."
 pubDate: 2026-12-05
-category: "Science & Technology"
+category: "Technology"
 tags:
   - World Quantum Day
   - Quantum Physics

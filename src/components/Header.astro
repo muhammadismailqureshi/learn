@@ -11,11 +11,11 @@ import HeaderLink from './HeaderLink.astro';
 		<button class="menu-btn" aria-expanded="false" aria-controls="menu">Menu</button>
 		<div class="internal-links" id="menu">
 			<HeaderLink href="/">Home</HeaderLink>
-			<HeaderLink href="/learning">Learning</HeaderLink>
-			<HeaderLink href="/learning/courses">Courses</HeaderLink>
-			{import.meta.env.PUBLIC_SUPABASE_URL && <HeaderLink href="/account">Account</HeaderLink>}
-			<HeaderLink href="/about">About</HeaderLink>
-			<HeaderLink href="/contact">Contact</HeaderLink>
+			<HeaderLink href="/learning/">Learning</HeaderLink>
+			<HeaderLink href="/learning/courses/">Courses</HeaderLink>
+			{import.meta.env.PUBLIC_SUPABASE_URL && <HeaderLink href="/account/">Account</HeaderLink>}
+			<HeaderLink href="/about/">About</HeaderLink>
+			<HeaderLink href="/contact/">Contact</HeaderLink>
 		</div>
 	</nav>
 </header>
