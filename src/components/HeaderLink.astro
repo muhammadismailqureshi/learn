@@ -1,12 +1,14 @@
 ---
 import type { HTMLAttributes } from 'astro/types';
 
-type Props = HTMLAttributes<'a'>;
+type Props = HTMLAttributes<'a'> & { exclude?: string };
 
-const { href, class: className, ...props } = Astro.props;
-const pathname = Astro.url.pathname.replace(import.meta.env.BASE_URL, '');
-const subpath = pathname.match(/[^\/]+/g);
-const isActive = href === pathname || href === '/' + (subpath?.[0] || '');
+const { href, class: className, exclude, ...props } = Astro.props;
+const trim = (p: string) => p.replace(/\/+$/, '') || '/';
+const current = trim(Astro.url.pathname);
+const target = trim(String(href));
+const under = (base: string) => current === trim(base) || current.startsWith(trim(base) + '/');
+const isActive = !(exclude && under(exclude)) && (target === '/' ? current === '/' : under(target));
 ---
 
 <a href={href} class:list={[className, { active: isActive }]} {...props}>
