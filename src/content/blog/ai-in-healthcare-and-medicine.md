@@ -102,7 +102,7 @@ Questions about who is responsible when AI contributes to harm are still being a
 ## Tips for patients
 
 - AI tools can help you prepare questions and understand terms, but they **do not replace a clinician**.
-- Verify health information with trustworthy sources. See our guide to [understanding common blood tests](/learning/understanding-common-blood-tests/) as an example of reliable explanations.
+- Verify health information with trustworthy sources. 
 - Be careful about sharing personal health data with apps and chatbots.
 - Seek urgent medical care for emergencies rather than asking an AI tool.
 
