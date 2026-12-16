@@ -91,7 +91,7 @@ Remedies for overfitting include more data, simpler models, **regularisation**, 
 
 ## Bias and fairness
 
-Models learn from historical data, which may reflect social biases or underrepresent some groups. This can produce unfair outcomes, for example in hiring or lending. Responsible teams audit data and results across groups. See [responsible AI](/learning/responsible-ai-ethics-bias-and-safe-use/).
+Models learn from historical data, which may reflect social biases or underrepresent some groups. This can produce unfair outcomes, for example in hiring or lending. Responsible teams audit data and results across groups. See [responsible AI](/learning/courses/ai-essentials/responsible-ai-ethics-bias-and-safe-use/).
 
 ## Real-world examples
 
@@ -99,7 +99,7 @@ Models learn from historical data, which may reflect social biases or underrepre
 - **Credit-card fraud detection:** spotting unusual transactions
 - **Recommendation engines:** predicting what you may like
 - **Predictive maintenance:** forecasting machine failure
-- **Medical imaging:** assisting in finding abnormalities, see [AI in healthcare](/learning/ai-in-healthcare-and-medicine/)
+- **Medical imaging:** assisting in finding abnormalities, see [AI in healthcare](/learning/courses/ai-essentials/ai-in-healthcare-and-medicine/)
 
 ## A tiny example in Python
 

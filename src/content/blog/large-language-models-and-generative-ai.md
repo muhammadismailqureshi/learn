@@ -11,7 +11,7 @@ Generative AI tools can write text, summarise documents, answer questions, creat
 
 **Generative AI** refers to models that create new content, such as text, images, audio, video or code, based on patterns learned from large amounts of data. A **large language model** is a generative model trained on vast collections of text to understand and produce language.
 
-See the basics in [what is artificial intelligence](/learning/what-is-artificial-intelligence/) and [how machine learning works](/learning/how-machine-learning-works/).
+See the basics in [what is artificial intelligence](/learning/courses/ai-essentials/what-is-artificial-intelligence/) and [how machine learning works](/learning/courses/ai-essentials/how-machine-learning-works/).
 
 ## How a language model works
 

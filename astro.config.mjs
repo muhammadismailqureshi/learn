@@ -12,7 +12,7 @@ export default defineConfig({
         // Keep noindex pages out of the sitemap: course lessons and certificates, the account page and the verification page
         sitemap({
             filter: (page) =>
-                !/\/learning\/courses\/[^/]+\/[^/]+\/?$/.test(page) &&
+                !/\/learning\/courses\/[^/]+\/certificate\/?$/.test(page) &&
                 !/\/(account|certificate-verify)\/?$/.test(page),
         }),
     ],

@@ -54,7 +54,6 @@ const next = index < course.chapters.length - 1 ? course.chapters[index + 1] : n
 <html lang="en">
 	<head>
 		<BaseHead title={`${chapter.title} | ${course.title} | ${SITE_TITLE}`} description={entry.data.description} noAds />
-		<meta name="robots" content="noindex, follow" />
 	</head>
 	<body>
 		<Header />
@@ -109,7 +108,6 @@ const next = index < course.chapters.length - 1 ? course.chapters[index + 1] : n
 
 					<div class="readbar">
 						<button id="mark" class="btn btn-primary" type="button">Mark as read</button>
-						<a href={`/learning/${chapter.lesson}/`} class="alt">Open as a standalone article</a>
 					</div>
 
 					<section id="quiz-section" class="quiz">

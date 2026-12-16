@@ -5,7 +5,7 @@ pubDate: 2026-11-30
 category: 'Technology'
 ---
 
-Three ideas appear in almost every explanation of quantum computing: the qubit, superposition and entanglement. They sound intimidating, but each one can be understood with a simple picture. This guide builds them up one at a time. If you are new to the topic, start with [what quantum computing is](/learning/what-is-quantum-computing/).
+Three ideas appear in almost every explanation of quantum computing: the qubit, superposition and entanglement. They sound intimidating, but each one can be understood with a simple picture. This guide builds them up one at a time. If you are new to the topic, start with [what quantum computing is](/learning/courses/quantum-computing-basics/what-is-quantum-computing/).
 
 ## The qubit
 

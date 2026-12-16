@@ -7,15 +7,18 @@ import PostCard from '../../components/PostCard.astro';
 import Pagination from '../../components/Pagination.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import { SITE_TITLE } from '../../consts';
+import { isLesson } from '../../lib/lessons';
 import { sortPosts, getCategory, categorySlug, CATEGORY_INFO } from '../../lib/blog';
 
 export async function getStaticPaths({ paginate }: any) {
-	const posts = sortPosts(await getCollection('blog'));
+	const posts = sortPosts(
+		(await getCollection('blog')).filter((post) => !isLesson(post))
+	);
 	return paginate(posts, { pageSize: 9 });
 }
 
 const { page } = Astro.props;
-const all = await getCollection('blog');
+const all = (await getCollection('blog')).filter((post) => !isLesson(post));
 const categories = [...new Set(all.map(getCategory))].sort();
 const title = page.currentPage > 1 ? `Learning, page ${page.currentPage}` : 'Learning';
 ---

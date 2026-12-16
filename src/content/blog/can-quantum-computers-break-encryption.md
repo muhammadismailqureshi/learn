@@ -52,7 +52,7 @@ Major software, browsers and cloud providers have been adding support for these 
 
 ## Should you panic?
 
-No. Breaking encryption is not something a quantum computer can do today, and the migration to safer algorithms is underway. The goal is to finish the upgrade before the risk becomes real, not after. To understand why quantum computers are hard to build in the first place, read [what quantum computing is](/learning/what-is-quantum-computing/).
+No. Breaking encryption is not something a quantum computer can do today, and the migration to safer algorithms is underway. The goal is to finish the upgrade before the risk becomes real, not after. To understand why quantum computers are hard to build in the first place, read [what quantum computing is](/learning/courses/quantum-computing-basics/what-is-quantum-computing/).
 
 ## Key takeaways
 

@@ -24,7 +24,7 @@ These terms are nested like circles:
 | Deep learning | A subset of ML that uses multi-layered neural networks, powering modern image, speech and language systems |
 | Generative AI | Models that create new content such as text, images, audio, video or code |
 
-Read more in [how machine learning works](/learning/how-machine-learning-works/) and our explanation of [large language models](/learning/large-language-models-and-generative-ai/).
+Read more in [how machine learning works](/learning/courses/ai-essentials/how-machine-learning-works/) and our explanation of [large language models](/learning/courses/ai-essentials/large-language-models-and-generative-ai/).
 
 ## Types of AI by capability
 
@@ -62,7 +62,7 @@ Read more in [how machine learning works](/learning/how-machine-learning-works/)
 - Face unlock and photo organisation
 - Machine translation
 - Chatbots and writing assistants
-- Medical imaging support, see [AI in healthcare](/learning/ai-in-healthcare-and-medicine/)
+- Medical imaging support, see [AI in healthcare](/learning/courses/ai-essentials/ai-in-healthcare-and-medicine/)
 
 ## Benefits
 
@@ -82,7 +82,7 @@ Read more in [how machine learning works](/learning/how-machine-learning-works/)
 - **Misinformation and misuse:** AI can generate convincing fake content.
 - **Environmental cost:** training large models uses significant energy.
 
-See our guide to [responsible AI](/learning/responsible-ai-ethics-bias-and-safe-use/).
+See our guide to [responsible AI](/learning/courses/ai-essentials/responsible-ai-ethics-bias-and-safe-use/).
 
 ## How to start learning AI
 

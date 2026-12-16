@@ -25,21 +25,21 @@ Scientists have used quantum computers to demonstrate tasks that are extremely h
 ## Where quantum computing may help in future
 
 1. **Chemistry and materials.** Simulating molecules accurately is a natural fit, and could help develop better medicines, batteries and fertilisers.
-2. **Cryptography.** Quantum algorithms threaten some current encryption, which is why [post-quantum cryptography](/learning/can-quantum-computers-break-encryption/) is being introduced.
+2. **Cryptography.** Quantum algorithms threaten some current encryption, which is why [post-quantum cryptography](/learning/courses/quantum-computing-basics/can-quantum-computers-break-encryption/) is being introduced.
 3. **Optimisation.** Some logistics, scheduling and finance problems may benefit, although the size of any advantage is still being researched.
 4. **Quantum sensing.** Not computing, but a related field that uses quantum effects to build extremely precise sensors and clocks, and it is already being used in specialised areas.
 
 ## Common myths
 
 - **"Quantum computers will replace regular computers."** No. They are specialised and will work alongside classical computers.
-- **"They try every possibility at once."** No. They use interference to make correct answers more likely. See [qubits, superposition and entanglement](/learning/qubits-superposition-entanglement-explained/).
+- **"They try every possibility at once."** No. They use interference to make correct answers more likely. See [qubits, superposition and entanglement](/learning/courses/quantum-computing-basics/qubits-superposition-entanglement-explained/).
 - **"Quantum computing is only hype."** Also no. The science is real and progress is steady, but timelines are uncertain.
 
 ## How to start learning for free
 
 You do not need a physics degree to begin.
 
-1. **Learn the basics first.** Understand bits, qubits, superposition and entanglement. Start with our [beginner's guide](/learning/what-is-quantum-computing/).
+1. **Learn the basics first.** Understand bits, qubits, superposition and entanglement. Start with our [beginner's guide](/learning/courses/quantum-computing-basics/what-is-quantum-computing/).
 2. **Brush up on a little maths.** Basic linear algebra (vectors and matrices) and complex numbers are the foundation.
 3. **Try programming.** Install Python and the free **Qiskit** library, and run simple circuits on a simulator. IBM also offers free access to real quantum hardware through its online platform, with usage limits.
 4. **Follow a structured course.** IBM Quantum Learning and Microsoft's Azure Quantum documentation offer free material, and the online essay series *Quantum Country* is a well-regarded introduction.

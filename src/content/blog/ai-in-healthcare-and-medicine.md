@@ -9,7 +9,7 @@ Healthcare produces enormous amounts of data, from scans and lab results to note
 
 ## Overview
 
-AI in healthcare mostly means **machine learning** systems trained on medical data to perform specific tasks, such as flagging suspicious areas on an image. These tools are designed to **support** clinical judgement, not replace the doctor. For the foundations, see [what is artificial intelligence](/learning/what-is-artificial-intelligence/).
+AI in healthcare mostly means **machine learning** systems trained on medical data to perform specific tasks, such as flagging suspicious areas on an image. These tools are designed to **support** clinical judgement, not replace the doctor. For the foundations, see [what is artificial intelligence](/learning/courses/ai-essentials/what-is-artificial-intelligence/).
 
 ## Main applications
 

@@ -132,4 +132,4 @@ They are unreliable and can falsely accuse people. Use them with great caution a
 
 ## Further reading
 
-See the OECD AI Principles, UNESCO's Recommendation on the Ethics of AI, the NIST AI Risk Management Framework, the EU AI Act overview, and IBM's AI ethics resources. Related reading: [AI in healthcare](/learning/ai-in-healthcare-and-medicine/) and [large language models](/learning/large-language-models-and-generative-ai/).
+See the OECD AI Principles, UNESCO's Recommendation on the Ethics of AI, the NIST AI Risk Management Framework, the EU AI Act overview, and IBM's AI ethics resources. Related reading: [AI in healthcare](/learning/courses/ai-essentials/ai-in-healthcare-and-medicine/) and [large language models](/learning/courses/ai-essentials/large-language-models-and-generative-ai/).

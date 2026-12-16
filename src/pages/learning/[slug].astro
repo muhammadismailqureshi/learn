@@ -1,17 +1,26 @@
 ---
-import { getCollection, render } from 'astro:content';
-import BlogPost from '../../layouts/BlogPost.astro';
-import { sortPosts, getCategory, readingTime } from '../../lib/blog';
+import { getCollection, render } from "astro:content";
+import BlogPost from "../../layouts/BlogPost.astro";
+import { sortPosts, getCategory, readingTime } from "../../lib/blog";
+import { isLesson } from "../../lib/lessons";
 
 export async function getStaticPaths() {
-	const posts = sortPosts(await getCollection('blog'));
+	const posts = sortPosts(
+		(await getCollection("blog")).filter((post) => !isLesson(post)),
+	);
 	return posts.map((post, i) => ({
 		params: { slug: post.id },
 		props: {
 			post,
 			next: posts[i - 1] ?? null, // newer article
 			prev: posts[i + 1] ?? null, // older article
-			related: posts.filter((p) => p.id !== post.id && getCategory(p) === getCategory(post)).slice(0, 3),
+			related: posts
+				.filter(
+					(p) =>
+						p.id !== post.id &&
+						getCategory(p) === getCategory(post),
+				)
+				.slice(0, 3),
 		},
 	}));
 }
